@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#f4f6f7">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Żabka Kompas</title>
+<style>
+:root{
+  --g:#43B649; --g-d:#237a2a; --g-l:#9be7a0;
+  --ink:#2a3137; --muted:#76818a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background:radial-gradient(130% 70% at 50% 0%,#ffffff 0%,#f3f5f6 60%,#e4e8eb 100%);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  color:var(--ink);
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 16px);
+  overflow:hidden;user-select:none;-webkit-user-select:none;
+}
+header{width:100%;max-width:420px;display:flex;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:12px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--muted)}
+.dots{display:flex;gap:7px}
+.dot{width:9px;height:9px;border-radius:50%;background:#c3cacf;box-shadow:inset 0 1px 1px rgba(0,0,0,.25),0 1px 0 #fff;transition:.3s}
+.dot.on{background:radial-gradient(circle at 35% 30%,#b9f2bd,#43B649 60%,#2a8a31);box-shadow:0 0 6px rgba(67,182,73,.7)}
+
+/* ---------- compass ---------- */
+.compass{position:relative;width:min(88vw,50vh,420px);aspect-ratio:1;margin:6px 0}
+.bezel{
+  position:absolute;inset:0;border-radius:50%;
+  background:linear-gradient(180deg,#ffffff,#eef1f3);
+  box-shadow:0 22px 40px -12px rgba(38,48,58,.28),0 3px 8px rgba(38,48,58,.10),inset 0 1px 0 #fff,0 0 0 1px rgba(150,160,168,.35);
+}
+.groove{display:none}
+.ring{
+  position:absolute;inset:3.6%;border-radius:50%;
+  background:conic-gradient(from 0deg,#2a8a31,#8fe094,#43B649,#2a8a31,#6fd176,#43B649,#34a03b,#9be7a0,#2a8a31);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 6px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 6px));
+}
+.face{
+  position:absolute;inset:7.4%;border-radius:50%;
+  background:radial-gradient(circle at 50% 40%,#ffffff 0%,#fbfcfc 70%,#f2f4f5 100%);
+  box-shadow:inset 0 2px 10px rgba(30,40,50,.10),0 0 0 1px rgba(150,160,168,.22);
+}
+svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#needle{transition:opacity .4s}
+.nodata #needle{opacity:.18}
+.arrived #needle{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+
+/* ---------- info card ---------- */
+.card{
+  width:100%;max-width:420px;padding:14px 18px 14px;border-radius:22px;
+  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(244,246,247,.9));
+  box-shadow:0 10px 26px -10px rgba(38,48,58,.3),0 0 0 1px rgba(120,130,140,.28),inset 0 1px 0 #fff;
+  text-align:center;
+}
+.big{
+  font-size:clamp(38px,11vw,54px);font-weight:700;letter-spacing:-.02em;line-height:1.05;
+  font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg,#8fe495 0%,#43B649 48%,#27832e 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.9));
+}
+.addr{margin-top:4px;font-size:14px;color:var(--ink);min-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;justify-content:center;gap:26px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(120,130,140,.2)}
+.stat small{display:block;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.stat b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.foot{margin-top:9px;font-size:11.5px;color:var(--muted);line-height:1.35}
+.foot a{color:#2f8f36;text-decoration:none;font-weight:600}
+button{
+  font:inherit;font-weight:600;color:#fff;border:0;border-radius:14px;padding:12px 20px;margin-top:6px;
+  background:linear-gradient(180deg,#78d97d 0%,#43B649 50%,#32a039 100%);
+  box-shadow:0 6px 14px -4px rgba(35,122,42,.55),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.15);
+  text-shadow:0 1px 1px rgba(0,0,0,.25);
+}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.6}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Najbliższa Żabka</h1>
+  <div class="dots" title="GPS · kompas · baza">
+    <span class="dot" id="dGps"></span><span class="dot" id="dMag"></span><span class="dot" id="dDb"></span>
+  </div>
+</header>
+
+<div class="compass nodata" id="compass">
+  <div class="bezel"></div><div class="groove"></div><div class="ring"></div>
+  <div class="face">
+    <svg viewBox="-100 -100 200 200" aria-label="Kompas">
+      <defs>
+        <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d3f9d6"/><stop offset=".5" stop-color="#63d06a"/><stop offset="1" stop-color="#43B649"/></linearGradient>
+        <linearGradient id="gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#43B649"/><stop offset=".6" stop-color="#2f9437"/><stop offset="1" stop-color="#1b6122"/></linearGradient>
+        <linearGradient id="cl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f5f6"/><stop offset="1" stop-color="#d6dbdf"/></linearGradient>
+        <linearGradient id="cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2e6e9"/><stop offset="1" stop-color="#bcc3c9"/></linearGradient>
+        <linearGradient id="lub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9be7a0"/><stop offset=".5" stop-color="#43B649"/><stop offset="1" stop-color="#1f6b25"/></linearGradient>
+        <radialGradient id="cap" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f1f3f5"/><stop offset="1" stop-color="#d9dee2"/></radialGradient>
+        <filter id="sh" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="1.2" dy="2.4" stdDeviation="1.7" flood-color="#18321b" flood-opacity=".38"/></filter>
+        <filter id="sh2" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="0" dy="1" stdDeviation=".8" flood-color="#000" flood-opacity=".35"/></filter>
+      </defs>
+
+      <g id="dial">
+        <circle r="60" fill="none" stroke="#e6e9ec" stroke-width=".6"/>
+        <g id="ticks"></g>
+        <g id="needle" filter="url(#sh)">
+          <polygon points="0,-88 -8.5,0 0,0" fill="url(#gl)"/>
+          <polygon points="0,-88 8.5,0 0,0" fill="url(#gr)"/>
+          <polygon points="0,42 -8.5,0 0,0" fill="url(#cl)"/>
+          <polygon points="0,42 8.5,0 0,0" fill="url(#cr)"/>
+          <line x1="0" y1="-83" x2="0" y2="-5" stroke="#fff" stroke-opacity=".55" stroke-width=".7"/>
+          
+        </g>
+      </g>
+
+      <polygon points="-6.5,-108 6.5,-108 0,-93" fill="url(#lub)" stroke="#fff" stroke-width=".9" stroke-linejoin="round" filter="url(#sh2)"/>
+      <circle r="9.5" fill="url(#cap)" stroke="#d3d8dc" stroke-width=".6" filter="url(#sh2)"/>
+      <circle r="3.6" fill="#43B649" stroke="#fff" stroke-width=".9"/>
+    </svg>
+  </div>
+</div>
+
+<div class="card">
+  <div class="big" id="dist">—</div>
+  <div class="addr" id="addr">&nbsp;</div>
+  <div class="foot" id="msg"></div>
+  <button id="btnDb" class="hide">Pobierz Żabki z mojej okolicy</button>
+  <div class="foot" id="dbinfo"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const DEMO = /[?&]demo/.test(location.search);
+  const KEY = 'zabka_db_v1';
+  const RAD = Math.PI / 180;
+
+  /* ---------- draw dial ---------- */
+  (function drawDial() {
+    // minimalist static dial: only the 12 hour-like marks, no cardinal directions
+    let t = '';
+    for (let a = 0; a < 360; a += 30) {
+      const front = a === 0;
+      t += `<line x1="0" y1="-96" x2="0" y2="${front ? -86 : -91}" stroke="${front ? '#43B649' : '#9aa3aa'}" stroke-width="${front ? 1.6 : .9}" stroke-linecap="round" transform="rotate(${a})"/>`;
+    }
+    $('ticks').innerHTML = t;
+  })();
+
+  /* ---------- database ---------- */
+  let DB = null; // {la:Float64Array, lo:Float64Array, ad:string[], ts:number}
+
+  function loadDb() {
+    try {
+      const j = localStorage.getItem(KEY);
+      if (!j) return false;
+      const o = JSON.parse(j);
+      DB = { la: Float64Array.from(o.la), lo: Float64Array.from(o.lo), ad: o.ad, ts: o.ts };
+      return DB.la.length > 0;
+    } catch (e) { return false; }
+  }
+
+  const ENDPOINTS = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter'
+  ];
+  // Poland split into small tiles: light queries, visible progress, per-tile retries
+  const TILES = (() => {
+    const t = [];
+    for (let la = 49; la < 55; la += 1.5)
+      for (let lo = 14; lo < 24.5; lo += 2.6) t.push([la, lo, Math.min(la + 1.5, 55), Math.min(lo + 2.6, 24.6)]);
+    return t;
+  })();
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let sticky = ''; // error message that must stay on screen
+
+  const RADIUS = 30000; // metres around the user's position
+  function tileQuery(b) {
+    return `[out:json][timeout:60];(nwr["brand:wikidata"="Q2589061"]${b};nwr["name"="Żabka"]["shop"]${b};);out center;`;
+  }
+  async function fetchTile(q) {
+    let last = '';
+    for (let round = 0; round < 2; round++) {
+      for (const ep of ENDPOINTS) {
+        try {
+          const ctl = new AbortController();
+          const to = setTimeout(() => ctl.abort(), 70000);
+          const r = await fetch(ep, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'data=' + encodeURIComponent(q),
+            signal: ctl.signal
+          });
+          clearTimeout(to);
+          if (!r.ok) throw new Error('serwer odpowiedział: ' + r.status);
+          const txt = await r.text();
+          let data;
+          try { data = JSON.parse(txt); } catch (e) { throw new Error('serwer jest przeciążony'); }
+          if (data.remark && /error|timed out|out of memory/i.test(data.remark)) throw new Error('serwer: ' + String(data.remark).slice(0, 60));
+          return data;
+        } catch (e) {
+          last = e.name === 'AbortError' ? 'przekroczono czas' : (e.message === 'Failed to fetch' ? 'brak połączenia z serwerem' : e.message);
+        }
+      }
+      await sleep(2500);
+    }
+    throw new Error(last || 'brak połączenia');
+  }
+
+  async function downloadDb(full) {
+    const btn = $('btnDb');
+    sticky = '';
+    let jobs;
+    if (full === true) {
+      jobs = TILES.map(([s, w, n, e]) => `(${s},${w},${n},${e})`);
+    } else {
+      if (!pos) { sticky = 'Czekam na sygnał GPS — spróbuj za chwilę (najlepiej przy oknie lub na zewnątrz).'; return; }
+      jobs = [`(around:${RADIUS},${pos.lat.toFixed(5)},${pos.lon.toFixed(5)})`];
+    }
+    btn.disabled = true;
+    const seen = new Set(), la = [], lo = [], ad = [];
+    let got = 0;
+    try {
+      for (let i = 0; i < jobs.length; i++) {
+        setMsg(jobs.length > 1 ? 'Pobieram bazę sklepów… ' + (i + 1) + ' / ' + jobs.length : 'Pobieram Żabki z Twojej okolicy…');
+        const data = await fetchTile(tileQuery(jobs[i]));
+        const els = data.elements || [];
+        got += els.length;
+        for (const el of els) {
+          const lat = el.lat != null ? el.lat : (el.center && el.center.lat);
+          const lon = el.lon != null ? el.lon : (el.center && el.center.lon);
+          if (lat == null || lon == null) continue;
+          const k = lat.toFixed(4) + ',' + lon.toFixed(4);
+          if (seen.has(k)) continue;
+          seen.add(k);
+          const t = el.tags || {};
+          const street = t['addr:street'] || t['addr:place'] || '';
+          const no = t['addr:housenumber'] || '';
+          ad.push([[street, no].filter(Boolean).join(' '), t['addr:city'] || ''].filter(Boolean).join(', '));
+          la.push(+lat.toFixed(6)); lo.push(+lon.toFixed(6));
+        }
+        await sleep(300);
+      }
+    } catch (err) {
+      btn.disabled = false;
+      sticky = 'Nie udało się pobrać bazy (' + err.message + '). Spróbuj ponownie za chwilę.';
+      return;
+    }
+    if (la.length < (full === true ? 100 : 1)) {
+      btn.disabled = false;
+      sticky = full === true ? 'Pobrana baza jest podejrzanie mała (' + la.length + '). Spróbuj ponownie za chwilę.'
+                             : 'W promieniu 30 km serwer nie zwrócił żadnej Żabki (odebrano: ' + got + '). Spróbuj ponownie za chwilę lub pobierz całą Polskę.';
+      return;
+    }
+    const obj = { la, lo, ad, ts: Date.now() };
+    let saved = true;
+    try { localStorage.setItem(KEY, JSON.stringify(obj)); } catch (e) { saved = false; }
+    DB = { la: Float64Array.from(la), lo: Float64Array.from(lo), ad, ts: obj.ts };
+    btn.disabled = false;
+    sticky = saved ? '' : 'Baza działa, ale nie zmieściła się w pamięci przeglądarki — po zamknięciu trzeba ją pobrać ponownie.';
+    onDbChanged();
+    recompute();
+  }
+
+  /* ---------- geometry ---------- */
+  function bearing(lat1, lon1, lat2, lon2) {
+    const p1 = lat1 * RAD, p2 = lat2 * RAD, dl = (lon2 - lon1) * RAD;
+    const y = Math.sin(dl) * Math.cos(p2);
+    const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+    return (Math.atan2(y, x) / RAD + 360) % 360;
+  }
+  function haversine(lat1, lon1, lat2, lon2) {
+    const R = 6371008.8;
+    const dp = (lat2 - lat1) * RAD, dl = (lon2 - lon1) * RAD;
+    const a = Math.sin(dp / 2) ** 2 + Math.cos(lat1 * RAD) * Math.cos(lat2 * RAD) * Math.sin(dl / 2) ** 2;
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+  function nearestIdx(lat, lon) {
+    const { la, lo } = DB, cl = Math.cos(lat * RAD);
+    let b = -1, bd = Infinity;
+    for (let i = 0; i < la.length; i++) {
+      const dy = la[i] - lat, dx = (lo[i] - lon) * cl, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; b = i; }
+    }
+    return b;
+  }
+  const shortest = (to, from) => ((to - from + 540) % 360) - 180;
+  const norm = a => ((a % 360) + 360) % 360;
+
+  /* ---------- state ---------- */
+  let pos = null;            // {lat, lon, acc}
+  let target = null;         // {dist, brg, addr}
+  let tH = 0, curH = 0;      // heading target / displayed
+  let tB = 0, curB = 0;      // bearing target / displayed
+  let haveHeading = false, haveGps = false, gpsErr = '';
+  let sx = 0, sy = 0, sInit = false;
+
+  function recompute() {
+    if (!DB || !pos) { target = null; return; }
+    const i = nearestIdx(pos.lat, pos.lon);
+    if (i < 0) { target = null; return; }
+    const la = DB.la[i], lo = DB.lo[i];
+    target = {
+      dist: haversine(pos.lat, pos.lon, la, lo),
+      brg: bearing(pos.lat, pos.lon, la, lo),
+      addr: DB.ad[i] || ''
+    };
+    if (!target.seen) { curB = target.brg; target.seen = true; }
+    tB = target.brg;
+  }
+
+  /* ---------- sensors ---------- */
+  function headingFromEuler(alpha, beta, gamma) {
+    // direction the top edge (flat phone) / back camera (upright phone) points to
+    const a = alpha * RAD, b = beta * RAD, g = gamma * RAD;
+    const cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g);
+    const E = -sA * cB - cA * sG - sA * sB * cG;
+    const N = cA * cB - sA * sG + cA * sB * cG;
+    return norm(Math.atan2(E, N) / RAD);
+  }
+  function feedHeading(h) {
+    if (h == null || isNaN(h)) return;
+    if (!sInit) { sx = Math.sin(h * RAD); sy = Math.cos(h * RAD); sInit = true; curH = h; }
+    const k = 0.22;
+    sx += (Math.sin(h * RAD) - sx) * k;
+    sy += (Math.cos(h * RAD) - sy) * k;
+    tH = norm(Math.atan2(sx, sy) / RAD);
+    haveHeading = true;
+  }
+  function onOrientation(e) {
+    if (typeof e.webkitCompassHeading === 'number') { feedHeading(e.webkitCompassHeading); return; }
+    if (e.alpha == null) return;
+    if (e.type === 'deviceorientationabsolute' || e.absolute === true) {
+      feedHeading(headingFromEuler(e.alpha, e.beta || 0, e.gamma || 0));
+    }
+  }
+  function startSensors() {
+    window.addEventListener('deviceorientationabsolute', onOrientation, true);
+    window.addEventListener('deviceorientation', onOrientation, true);
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      document.body.addEventListener('click', () => DeviceOrientationEvent.requestPermission().catch(() => {}), { once: true });
+    }
+  }
+  function startGps() {
+    if (!navigator.geolocation) { gpsErr = 'Ta przeglądarka nie obsługuje lokalizacji.'; return; }
+    navigator.geolocation.watchPosition(p => {
+      haveGps = true; gpsErr = '';
+      pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
+      recompute();
+    }, err => {
+      gpsErr = err.code === 1 ? 'Zezwól tej stronie na dostęp do lokalizacji.' : 'Brak sygnału GPS — wyjdź na zewnątrz.';
+    }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+  }
+  async function keepAwake() {
+    try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {}
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); }, { once: true });
+  }
+
+  /* ---------- UI ---------- */
+  function setMsg(t) { $('msg').textContent = t; }
+  function fmtDist(m) {
+    if (m < 1000) return Math.round(m) + ' m';
+    return (m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',') + ' km';
+  }
+  function onDbChanged() {
+    const has = !!DB;
+    $('dDb').classList.toggle('on', has);
+    $('btnDb').classList.toggle('hide', has);
+    $('btnDb').textContent = 'Pobierz Żabki z mojej okolicy';
+    if (has) {
+      const d = new Date(DB.ts).toLocaleDateString('pl-PL');
+      $('dbinfo').innerHTML = DB.la.length.toLocaleString('pl-PL') + ' sklepów offline · ' + d + ' · <a href="#" id="upd">aktualizuj okolicę</a> · <a href="#" id="updAll">cała Polska</a>';
+      $('upd').onclick = ev => { ev.preventDefault(); downloadDb(); };
+      $('updAll').onclick = ev => { ev.preventDefault(); downloadDb(true); };
+    } else {
+      $('dbinfo').textContent = 'Pobranie jest jednorazowe (okolica ok. 30 km) — potem aplikacja działa bez internetu.';
+    }
+  }
+
+  let lastUi = 0;
+  function frame(ts) {
+    curH = norm(curH + shortest(tH, curH) * 0.16);
+    curB = norm(curB + shortest(tB, curB) * 0.16);
+    // needle shows direction to the store relative to where the phone points
+    $('needle').setAttribute('transform', 'rotate(' + (curB - curH).toFixed(2) + ')');
+
+    if (ts - lastUi > 90) {
+      lastUi = ts;
+      const comp = $('compass');
+      comp.classList.toggle('nodata', !target);
+      comp.classList.toggle('arrived', !!target && target.dist < 25);
+      $('dGps').classList.toggle('on', haveGps);
+      $('dMag').classList.toggle('on', haveHeading);
+
+      if (target) {
+        $('dist').textContent = target.dist < 25 ? 'Jesteś tu!' : fmtDist(target.dist);
+        $('addr').textContent = target.addr || 'Żabka';
+      } else {
+        $('dist').textContent = '—';
+        $('addr').innerHTML = '&nbsp;';
+      }
+      // status line (only if download isn't in progress)
+      if (!$('btnDb').disabled) {
+        let m = '';
+        if (sticky) m = sticky;
+        else if (!DB) m = 'Najpierw pobierz bazę sklepów.';
+        else if (gpsErr) m = gpsErr;
+        else if (!haveGps) m = 'Szukam sygnału GPS…';
+        else if (!haveHeading && ts > 4000) m = 'Brak czujnika kompasu. Sprawdź, czy telefon go ma i czy strona działa w Chrome.';
+        else if (target && target.dist > 20000) m = 'Jesteś poza pobraną okolicą — kliknij „aktualizuj okolicę".';
+        else if (pos) m = 'GPS ±' + Math.round(pos.acc) + ' m';
+        setMsg(m);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- demo mode (?demo) ---------- */
+  function startDemo() {
+    const lat = 51.7592, lon = 19.4560;
+    DB = { la: Float64Array.from([lat + 0.0021, lat - 0.004, lat + 0.01]), lo: Float64Array.from([lon + 0.0013, lon + 0.002, lon - 0.01]),
+           ad: ['ul. Demonstracyjna 1, Łódź', 'ul. Próbna 5, Łódź', 'ul. Testowa 9, Łódź'], ts: Date.now() };
+    pos = { lat, lon, acc: 6 }; haveGps = true;
+    onDbChanged(); recompute();
+    const q = /[?&]heading=(\d+)/.exec(location.search);
+    if (q) { feedHeading(+q[1]); curH = tH = +q[1]; }
+    else setInterval(() => feedHeading(norm((Date.now() / 60) % 360)), 30);
+    $('dbinfo').textContent = 'TRYB DEMO — dane przykładowe';
+  }
+
+  /* ---------- boot ---------- */
+  if (DEMO) { startDemo(); }
+  else {
+    if (loadDb()) { onDbChanged(); } else { onDbChanged(); }
+    startSensors(); startGps(); keepAwake();
+    try { screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait').catch(() => {}); } catch (e) {}
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  $('btnDb').addEventListener('click', () => downloadDb());
+  if (!DB) $('btnDb').classList.remove('hide');
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
